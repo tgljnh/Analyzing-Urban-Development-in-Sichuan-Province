@@ -1,0 +1,285 @@
+---
+title: "What are the Relationships Between Digital, Cultural, and Financial Indicators of Urban Development?"
+date: today
+format: 
+  dashboard:
+    theme: [cosmo, custom.scss]
+    scrolling: true
+    nav-buttons:
+      - icon: github
+        href: https://github.com/tzaljn/What-are-the-Relationships-Between-Digital-Cultural-and-Financial-Indicators-of-Urban-Development-.git
+    embed-resources: true
+---
+
+# I. Introduction
+
+:::{.card title = "I.I Topical Overview" fill = "false"}
+
+<figure>
+<img src="sichuan.jpg" style="width: 100%;" alt="Photo of Leshan Bridge in Sichuan Province">
+<figcaption>Leshan Bridge</figcaption>
+</figure>
+
+### **Research Questions**
+
+**1. To what extent do cities in Western Sichuan use information technology?**
+
+**2. How is city population size correlated with cultural-tourism development across cities in Western Sichuan?**
+
+**3. What differences in financial usage exist across populations in Western Sichuan?**
+
+\
+
+Information technology, including mobile communication, broadband Internet, and digital financial services, has become an important component of modern urban development. Technology influences the way people obtain information, communicate and participate in economic activities. According to the World Bank Group's research, affordable and high-quality Internet access can support economic growth, improve access to basic services, and create opportunities for businesses and individuals. However, due to differences in demographics and economic conditions, the access and use of digital technologies may vary from region to region.
+
+To explore the above issues, this study employed two publicly available datasets. The first dataset was released by Haodong Yan on Zenodo (https://zenodo.org/records/21927473), covering information on the digital capabilities and cultural-tourism development of various cities in China. The second dataset was provided by Thomas Brinkhoff through the City Population (https://www.citypopulation.de/en/china/cities/sichuan/) and included census information of various counties and cities in Sichuan Province. By merging the two datasets with city names as matching keys, we were able to examine the correlation between population size and different dimensions of urban development.
+
+Analyzing digital development, cultural-tourism activities, and financial usage is important because they may be interrelated in ways that are not obvious. For instance, a large population does not necessarily mean that a city has a higher rate of IT usage or a stronger level of cultural-tourism development. By exploring these relationships, we hope to better understand the differences in urban development in Western Sichuan.
+
+In terms of limitations and ethical considerations. The final dataset contains only 13 cities in Western Sichuan. So, the analysis of this dataset would be limited to these 13 cities and the information collected in 2020, which cannot be generalized to every city in Sichuan Province. It is also worth noting that many indicators in the first dataset have been processed rather than presented in their original units. Thus, most of the variables are dimensionless, meaning they do not have a standard unit or scale, but are normalized to a range from 0 to 1. Some missing values were also estimated through linear interpolation.
+:::
+
+:::{.card title = "I.II Data Context" fill = "false"}
+### **Dataset 1**
+
+[Link]{.underline}: https://zenodo.org/records/21927473
+
+[Creator]{.underline}: Haodong Yan
+
+The first dataset is derived from the open-source, research repository called Zenodo; specifically from the study by Haodong Yan’s “Data and code for ‘How digital capabilities shape cultural-tourism development in Chinese cities,’” published on August 14, 2026. According to the original project documentation, the underlying information was collected from Chinese urban, cultural-industry, and tourism statistical yearbooks, provincial and municipal yearbooks, statistical bulletins, and the Peking University Digital Inclusive Finance Index. The original dataset contains 234 observations and 27 variables between 2011 and 2023, randing from 2011 to 2023. Each observation contains information about a city, including its year, province, city name, administrative codes, and various digital and cultural-tourism indicators. The dataset allows us to explore patterns in digital and cultural indicators of urban development.
+
+### **Dataset 2**
+
+[Link]{.underline}: https://citypopulation.de/en/china/cities/sichuan/
+
+[Creator]{.underline}: Thomas Brinkhoff
+
+The second dataset is converted from the data tables displayed by the open-source website, City Population, made possible by creator Thomas Brinkhoff. As cited, the data were referenced from the China Dimensions Data Collection (1990), the China National Bureau of Statistics (2000 & 2010), and the Sichuan Provincial Bureau of Statistics (2020) for all 103 cities and counties in Sichuan. The original dataset contains 103 observations and 7 variables. It provides the status of a settlement area, whether it is a city, county, autonomous county, or a continuous district, plus the exact population census in 2020. Ultimately, the dataset allows us to take on a new angle to explore our topic of interest, particularly how a population size can contribute to or affect the digital and cultural aspects of a city’s development.
+:::
+
+# II. Visualizations
+
+```{r}
+# Load Libraries
+#| warning: false
+
+library("dplyr")
+library("stringr")
+library("ggplot2")
+library("plotly")
+library("sass")
+library("RColorBrewer")
+```
+
+```{r}
+# Load Datasets
+#| title: Datasets
+
+digital_and_cultural_indicators_df <- read.csv("~/Desktop/UNI/INFO201/Dataset 1.csv")
+population_df <- read.csv("~/Desktop/UNI/INFO201/Dataset 2.csv")
+```
+
+```{r}
+# Cleaned & Combined Datasets
+population_df <-
+  population_df |>
+  select(-native)
+digital_and_cultural_indicators_df <-
+  digital_and_cultural_indicators_df |>
+  select(-province_code)
+population_df <-
+  population_df |>
+  select(-population_census_1990, -population_census_2000, -population_census_2010)
+digital_and_cultural_indicators_df <-
+  digital_and_cultural_indicators_df |>
+  filter(year == 2020)
+
+final_df <- inner_join(digital_and_cultural_indicators_df, population_df, join_by(city_name == name))
+
+colors <- colorRampPalette(brewer.pal(11, "Spectral"))(13)
+
+# Visualization 1 
+summary_of_it_df <-
+  final_df |>
+  group_by(city_name) |>
+  summarize(
+    city = city_name,
+    mobile_phone_per_100 = dt_mobile_phone_per_100_std,
+    internet_related_output_per_capita = dt_internet_output_pc_std,
+  )
+
+# Visualization 2
+final_df <-
+  final_df |>
+  mutate(pop_level = if_else(population_census_2020 >= 1000000, "LARGE", "SMALL"))
+
+# Visualization 3
+summary_finance_df <-
+  final_df |>
+  group_by(city_name) |>
+  summarize(
+    coverage_breadth = pku_coverage_breadth_std,
+    usage_depth = pku_usage_depth_std,
+    pop_level = if_else(population_census_2020 >= 1000000, "LARGE", "SMALL")
+  )
+```
+
+:::{.card title = "II.I Visualization for the Use of Information Technology Across All Cities" fill = "false"}
+
+### **Analysis of Mobile Phone Users Per 100 People** {width=50%}
+```{r}
+ggplot(summary_of_it_df, aes(x = "", y = mobile_phone_per_100, fill = city_name)) +
+  geom_bar(stat = "identity", width = 1, color = "white") +
+  coord_polar("y", start = 0) +
+  
+  theme_void() +
+  geom_text(aes(x = 1.65, label = city_name), size = 3, position = position_stack(vjust = 0.5)) +
+  scale_fill_manual(values = colors) +
+  
+  labs(
+    title = "Pie Chart of Mobile Phone Users Per 100 People",
+    fill = "City Name"
+  )
+```
+### **Analysis of Internet-Related Output Per Capita** {width=50%}
+```{r}
+ggplot(summary_of_it_df, aes(x = "", y = internet_related_output_per_capita, fill = city_name)) +
+  geom_bar(stat = "identity", width = 1, color = "white") +
+  coord_polar("y", start = 0) +
+  
+  theme_void() +
+  geom_text(aes(x = 1.65, label = city_name), size = 3, position = position_stack(vjust = 0.5)) +
+  scale_fill_manual(values = colors) +
+  
+  labs(
+    title = "Pie Chart of Internet-Related Output Per Capita",
+    fill = "City Name"
+  )
+```
+:::
+
+:::{.card title = "II.II Visualization for the Correlation between Population Size and Cultural-Tourism Development" fill = "false"}
+## **Analysis of Cultural Scores** 
+```{r}
+bar_1 <- ggplot(data = final_df) +
+  geom_col(mapping = aes(
+    x = pop_level,
+    y = culture_score_norm,
+    fill = city_name,
+    text = paste("Score:", culture_score_norm)),
+  ) + 
+  
+  labs(
+     title = "Correlation of Cultural Score and Population Size",
+     x = "Population Size (LARGE: Pop >= 1 mil.)",
+     y = "Cultural Score (0-1)",
+     fill = "City Name"
+  ) + 
+  
+  scale_fill_manual(values = colors)
+
+ggplotly(bar_1, tooltip = "text")
+```
+
+## **Analysis of Tourism Scores**
+```{r}
+bar_2 <- ggplot(data = final_df) +
+  geom_col(mapping = aes(
+    x = pop_level,
+    y = tourism_score_norm,
+    fill = city_name,
+    text = paste("Score:", tourism_score_norm))
+  ) + 
+  
+  labs(
+    title = "Correlation of Tourism Score and Population Size",
+    x = "Population Size (LARGE: Pop >= 1 mil.)",
+    y = "Tourism Score (0-1)",
+    fill = "City Name"
+  ) + 
+  
+  scale_fill_manual(values = colors)
+
+ggplotly(bar_2, tooltip = "text")
+```
+:::
+
+:::{.card title = "II.III Visualization for the Differences in Financial Usage Across Populations" fill = "false"}
+## **Analysis of Digital Financial Coverage Breadth**
+```{r}
+bar_3 <- ggplot(data = summary_finance_df) +
+  geom_col(mapping = aes(
+    x = pop_level,
+    y = coverage_breadth,
+    fill = city_name,
+    text = paste("Score:", coverage_breadth))
+  ) + 
+  
+  labs(
+    title = "Correlation of Digital Financial Coverage Breadth and Population Size",
+    x = "Population Size (LARGE: Pop >= 1 mil.)",
+    y = "Digital Financial Coverage Breadth (0-1)",
+    fill = "City Name"
+  ) + 
+  
+  scale_fill_manual(values = colors)
+
+ggplotly(bar_3, tooltip = "text")
+```
+## **Analysis of Digital Financial Usage Depth**
+```{r}
+bar_4 <- ggplot(data = summary_finance_df) +
+  geom_col(mapping = aes(
+    x = pop_level,
+    y = usage_depth,
+    fill = city_name,
+    text = paste("Score:", usage_depth))
+  ) + 
+  
+  labs(
+    title = "Correlation of Digital Financial Usage Depth and Population Size",
+    x = "Population Size (LARGE: Pop >= 1 mil.)",
+    y = "Digital Financial Usage Depth (0-1)",
+    fill = "City Name"
+  ) + 
+  
+  scale_fill_manual(values = colors)
+
+ggplotly(bar_4, tooltip = "text")
+```
+:::
+
+:::{.card title = "II.IV Code Notes"}
+## **Code Notes**
+- Since a maximum color palette in R only has 12 colors. We learned to use library(colorRampPalette) from this website (https://r-graph-gallery.com/40-rcolorbrewer-get-a-longer-palette.html) to stretch the color palette to match exactly 13 cities in Western Sichuan. We then applied it to bar graphs through scale_fill_manual(values = colors), as seen from this website (https://ggplot2.tidyverse.org/reference/scale_manual.html).
+
+\
+
+- In order to view the patterns in information technology usage across different cities, we employed the example code from this webpage (https://r-graph-gallery.com/piechart-ggplot2.html) to adapt it to our own code We were then able to create a series of pie charts using the following functions: geom_bar(stat = "identity", width = 1, color = "white") and coord_polar(“y”, start = 0) for formatting, geom_text for labeling.
+:::
+
+# III. Conclusion
+
+:::{.card title = "Summary Takeaways"}
+Our first major takeaway is that the number of mobile phone users per 100 people is a rough indicator of a city’s internet-related output per capita. Because most people use mobile phones in their daily lives, they produce a similar amount of internet-related output. On the other hand, culture and tourism do not exactly mirror the same way mobile phones and internet-related output did. The second interesting finding is that population size is not a major indicator of a city’s cultural and tourism scores, nor do cultural scores reflect tourism scores. Chengdu, with a large population size, despite having a prominent cultural score compared to the rest of the cities, does not necessarily have the same tourism score as cities with smaller populations. Indeed, many cities with fewer than 1 million residents, such as Leshan, Guangyuan, and Suining, have notable tourism scores regardless of low cultural scores. The final surprising finding is that despite cities having different internet-related output per capita, cultural, and tourism scores, their digital financial coverage breadth and usage depth are almost identical. Regardless of the population sizes, there is no difference in financial usage across cities in Western Sichuan.
+
+We believe that our data exploration and transformation are making unbiased estimates of all variables found and calculated in this dataset. Since they are based on true measurements, the visualizations would only help demonstrate what stories those numbers are trying to tell. In the future, we would like to scout more sources to find relevant datasets in various census years or from nearby provinces to increase the variability in data since we are only looking at the information from 2020 in Sichuan Province in this project.
+:::
+
+# IV. Group Information
+
+:::{.card title = "IV.I Topic of Interest" fill = "false"}
+This project aims to explore the digital and cultural indicators of city development in the Western region of Sichuan.
+:::
+
+:::{.card title = "IV.II Group Member 1"}
+Yixin Wang (The Information School, University of Washington; yixinw6\@uw.edu)
+
+- Yixin is interested in exploring the quantitative analysis of the digital development and cultural indicators of cities in the Western region of Sichuan; particularly, in using data analysis to provide factual patterns of city development in her hometown.
+:::
+
+:::{.card title = "IV.III Group Member 2"}
+Gia Linh Tran (The Information School, University of Washington; tzaljn\@uw.edu)
+
+- Gia is interested in crafting a story about urban development in Sichuan through a digital and cultural lens, by transforming raw datasets into actual insights. She hopes to make connections between the background research of Sichuan Province to its cultural, digital, and financial aspect. Ultimately, delivering a compelling story about what signature indicators complete the Sichuan Province the world knows of today.
+:::
