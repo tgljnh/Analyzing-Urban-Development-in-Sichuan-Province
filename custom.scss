@@ -1,0 +1,18 @@
+/*-- scss: defaults --*/
+$body-bg: white;
+
+/*-- scss:rules --*/
+img{
+  border: darkgray solid 5px;
+}
+
+.navbar-brand-container {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.navbar-author{
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
